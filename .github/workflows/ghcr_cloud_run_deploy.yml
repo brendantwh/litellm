@@ -50,7 +50,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: ./docker/Dockerfile.non_root
+          file: ./litellm/deploy/docker/Dockerfile
           push: true
           provenance: false
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/litellm-non-root:${{ github.event.inputs.tag || 'latest' }}-amd64
@@ -81,7 +81,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: ./docker/Dockerfile.non_root
+          file: ./litellm/deploy/docker/Dockerfile
           push: true
           provenance: false
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/litellm-non-root:${{ github.event.inputs.tag || 'latest' }}-arm64
@@ -142,7 +142,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: ./docker/Dockerfile.cloud_run
+          file: ./litellm/deploy/docker/Dockerfile.cloud_run
           push: true
           provenance: false
           build-args: |
@@ -183,7 +183,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: ./docker/Dockerfile.cloud_run
+          file: ./litellm/deploy/docker/Dockerfile.cloud_run
           push: true
           provenance: false
           build-args: |

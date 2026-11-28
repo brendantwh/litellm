@@ -11,13 +11,16 @@ USER root
 RUN apk add --no-cache curl
 
 # Copy custom entrypoint
-COPY litellm/deploy/docker/cloud_run_entrypoint.sh /app/docker/cloud_run_entrypoint.sh
-RUN sed -i 's/\r$//' /app/docker/cloud_run_entrypoint.sh && \
-    chmod +x /app/docker/cloud_run_entrypoint.sh
+COPY litellm/deploy/docker/cloud_run_entrypoint.sh /app/cloud_run_entrypoint.sh
+RUN sed -i 's/\r$//' /app/cloud_run_entrypoint.sh && \
+    chmod 0755 /app/cloud_run_entrypoint.sh && \
+    mkdir -p /app/config && \
+    chown -R 65532:0 /app/config && \
+    chmod -R g=u,g+w /app/config
 
-USER nobody
+USER 65532:65532
 
 EXPOSE 4000/tcp
 
-ENTRYPOINT ["/app/docker/cloud_run_entrypoint.sh"]
+ENTRYPOINT ["/app/cloud_run_entrypoint.sh"]
 CMD ["--port", "4000"]

@@ -137,7 +137,7 @@ if [ -d "$CONFIG_DIR" ] && [ "$(ls -A "$CONFIG_DIR" 2>/dev/null)" ]; then
 fi
 
 # Add config dir to Python path so custom handlers can be imported
-export PYTHONPATH="${CONFIG_DIR}:${PYTHONPATH:-}"
+export PYTHONPATH="${CONFIG_DIR}${PYTHONPATH:+:$PYTHONPATH}"
 
 # Call the original entrypoint
-exec /app/docker/prod_entrypoint.sh "$@"
+exec /app/docker-entrypoint.sh "$@"
