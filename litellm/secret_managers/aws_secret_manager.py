@@ -12,7 +12,8 @@ import ast
 import base64
 import os
 import re
-from typing import Any, Final
+from collections.abc import Mapping
+from typing import Final
 
 from pydantic import TypeAdapter
 
@@ -60,18 +61,19 @@ class AWSKeyManagementService_V2:
         if "AWS_REGION_NAME" not in os.environ:
             raise ValueError("Missing required environment variable - AWS_REGION_NAME")
 
-        ## CHECK IF LICENSE IN ENV ## - premium feature
-        is_litellm_license_in_env: bool = False
-
-        if (
-            os.getenv("LITELLM_LICENSE", None) is not None
-            or os.getenv("LITELLM_SECRET_AWS_KMS_LITELLM_LICENSE", None) is not None
-        ):
-            is_litellm_license_in_env = True
-        if is_litellm_license_in_env is False:
-            raise ValueError(
-                "AWSKeyManagementService V2 is an Enterprise Feature. Please add a valid LITELLM_LICENSE to your envionment."
-            )
+        # OPEN SOURCE: License check disabled
+        # ## CHECK IF LICENSE IN ENV ## - premium feature
+        # is_litellm_license_in_env: bool = False
+        #
+        # if (
+        #     os.getenv("LITELLM_LICENSE", None) is not None
+        #     or os.getenv("LITELLM_SECRET_AWS_KMS_LITELLM_LICENSE", None) is not None
+        # ):
+        #     is_litellm_license_in_env = True
+        # if is_litellm_license_in_env is False:
+        #     raise ValueError(
+        #         "AWSKeyManagementService V2 is an Enterprise Feature. Please add a valid LITELLM_LICENSE to your environment."
+        #     )
 
     def load_aws_kms(self, use_aws_kms: bool | None):
         if use_aws_kms is None or use_aws_kms is False:
@@ -127,11 +129,11 @@ class AWSKeyManagementService_V2:
 """
 
 
-def decrypt_env_var() -> dict[str, Any]:
+def decrypt_env_var() -> Mapping[str, str | bool]:
     # setup client class
     aws_kms: Final = AWSKeyManagementService_V2()
     # iterate through env - for `aws_kms/`
-    new_values: Final = {}
+    new_values: Final[dict[str, str | bool]] = {}
     for k, v in os.environ.items():
         if (k is not None and isinstance(k, str) and k.lower().startswith("litellm_secret_aws_kms")) or (
             v is not None and isinstance(v, str) and v.startswith("aws_kms/")
