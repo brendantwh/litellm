@@ -48,7 +48,6 @@ from litellm.constants import SEMANTIC_CACHE_PARAMS_KEY
 from litellm.litellm_core_utils.core_helpers import as_str_mapping
 from litellm.models.budget import active_rollover_credit
 from litellm.proxy._types import (  # re-exported
-    CommonProxyErrors,
     KeyRequestBase,
     LiteLLM_ManagementEndpoint_MetadataFields,
     LiteLLM_ManagementEndpoint_MetadataFields_Premium,
@@ -161,6 +160,7 @@ def validate_team_model_max_budget(
     #             "error": f"Setting model_max_budget on a team is an enterprise feature. {CommonProxyErrors.not_premium_user.value}"
     #         },
     #     )
+    premium_user_check("model_max_budget on a team")
     for model_name, budget_config in model_max_budget.items():
         if not model_name.strip():
             raise HTTPException(

@@ -83,7 +83,12 @@ from litellm.proxy.spend_tracking.spend_tracking_utils import (
     get_spend_by_team,
     get_spend_by_team_and_customer,
 )
-from litellm.proxy.utils import handle_exception_on_proxy, hash_token_if_needed, query_raw_within_statement_timeout
+from litellm.proxy.utils import (
+    handle_exception_on_proxy,
+    hash_token_if_needed,
+    premium_user_check,
+    query_raw_within_statement_timeout,
+)
 from litellm.redis.stores.spend_counters import key_counter, team_counter
 from litellm.repositories.prisma_protocols import TableActions
 from litellm.repositories.spend_logs_repository import SpendLogsRepository
@@ -1598,7 +1603,7 @@ async def get_global_spend_report(
     start_date_obj: Final = datetime.strptime(start_date, "%Y-%m-%d").replace(tzinfo=timezone.utc)
     end_date_obj: Final = datetime.strptime(end_date, "%Y-%m-%d").replace(tzinfo=timezone.utc)
 
-    from litellm.proxy.proxy_server import premium_user, prisma_client
+    from litellm.proxy.proxy_server import prisma_client
 
     try:
         if prisma_client is None:
@@ -1612,6 +1617,7 @@ async def get_global_spend_report(
         #     raise ValueError(
         #         "/spend/report endpoint " + CommonProxyErrors.not_premium_user.value
         #     )
+        premium_user_check("/spend/report")
         db_response: Sequence[Mapping[str, object]] | None
         if api_key is not None:
             verbose_proxy_logger.debug("Getting /spend for api_key: [set=%s]", api_key is not None)
@@ -1907,7 +1913,7 @@ _ORG_SPEND_REPORT_SQL = """
 
 
 def _spend_report_prereqs() -> PrismaClient:
-    from litellm.proxy.proxy_server import premium_user, prisma_client
+    from litellm.proxy.proxy_server import prisma_client
 
     if prisma_client is None:
         raise HTTPException(
@@ -1920,6 +1926,7 @@ def _spend_report_prereqs() -> PrismaClient:
     #         status_code=status.HTTP_403_FORBIDDEN,
     #         detail="/spend/report endpoint " + CommonProxyErrors.not_premium_user.value,
     #     )
+    premium_user_check("/spend/report")
     return prisma_client
 
 

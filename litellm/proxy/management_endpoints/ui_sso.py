@@ -5639,7 +5639,7 @@ async def debug_sso_login(request: Request):
     """
     _raise_if_sso_debug_disabled()
 
-    from litellm.proxy.proxy_server import premium_user, saml_sso_cache
+    from litellm.proxy.proxy_server import saml_sso_cache
 
     microsoft_client_id: Final = os.getenv("MICROSOFT_CLIENT_ID", None)
     google_client_id: Final = os.getenv("GOOGLE_CLIENT_ID", None)

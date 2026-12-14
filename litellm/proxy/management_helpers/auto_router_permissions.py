@@ -12,7 +12,6 @@ from litellm.models.organization import LiteLLM_OrganizationTable
 from litellm.models.project import LiteLLM_ProjectTable
 from litellm.proxy._types import (
     UI_TEAM_ID,
-    CommonProxyErrors,
     KeyManagementRoutes,
     LiteLLM_TeamMembership,
     LiteLLM_TeamTable,
@@ -153,6 +152,9 @@ def authorize_member_auto_router_team(
     # OPEN SOURCE: License checks disabled
     # if not premium_user:
     #     raise HTTPException(status_code=403, detail=CommonProxyErrors.not_premium_user.value)
+    from litellm.proxy.utils import premium_user_check  # noqa: PLC0415  # proxy import cycle
+
+    premium_user_check()
     if (
         user_api_key_dict.user_role
         not in (LitellmUserRoles.INTERNAL_USER, LitellmUserRoles.TEAM, LitellmUserRoles.ORG_ADMIN)

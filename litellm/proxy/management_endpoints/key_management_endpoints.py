@@ -232,8 +232,8 @@ from litellm.proxy.utils import (
     handle_exception_on_proxy,
     hash_token_if_needed,
     is_valid_api_key,
+    premium_user_check,
     query_raw_rows,
-    require_enterprise_license,
 )
 from litellm.redis.stores.spend_counters import (
     key_counter,
@@ -6290,7 +6290,7 @@ async def generate_key_helper_fn(
     key_writer: KeyWriter | None = None,
 ):
     customer_metadata: Final = validated_customer_key_metadata(_DECODED_JSON.validate_python(metadata), None, actor)
-    from litellm.proxy.proxy_server import premium_user, prisma_client
+    from litellm.proxy.proxy_server import prisma_client
 
     if prisma_client is None:
         raise Exception("Connect Proxy to database to generate keys - https://docs.litellm.ai/docs/proxy/virtual_keys ")
@@ -7574,7 +7574,6 @@ async def regenerate_key_fn(
             hash_token,
             llm_router,
             master_key,
-            premium_user,
             prisma_client,
             proxy_logging_obj,
             user_api_key_cache,
@@ -7605,18 +7604,6 @@ async def regenerate_key_fn(
                 user_api_key_dict=user_api_key_dict,
                 allow_safe_presets=True,
             )
-
-        # Premium-gate bypass for master-key rotation must verify the
-        # caller actually holds the master key, not just that the request
-        # body has a ``new_master_key`` field. A presence-only check let
-        # any non-premium caller skip the enterprise gate by sending any
-        # value in that field.
-        regenerate_target_key: Final = data.key if data and data.key else key
-        is_master_key_regeneration: Final = (
-            data is not None
-            and data.new_master_key is not None
-            and is_master_key(api_key=regenerate_target_key, _master_key=master_key)
-        )
 
         # OPEN SOURCE: Key regeneration is now available to everyone
         # Premium check has been removed - all users can regenerate keys
@@ -9557,7 +9544,9 @@ async def _enforce_unique_key_alias(
 
 def require_model_max_budget_license(model_max_budget: object) -> None:
     """OPEN SOURCE: License checks disabled - model_max_budget is available to everyone."""
-    pass
+    if not model_max_budget:
+        return
+    premium_user_check("model_max_budget")
 
 
 def validate_model_max_budget(model_max_budget: dict | None) -> None:
@@ -9573,8 +9562,6 @@ def validate_model_max_budget(model_max_budget: dict | None) -> None:
         if len(model_max_budget) == 0:
             return
         if model_max_budget is not None:
-            from litellm.proxy.proxy_server import CommonProxyErrors, premium_user
-
             # OPEN SOURCE: model_max_budget is now available to everyone
             # if premium_user is not True:
             #     raise ValueError(

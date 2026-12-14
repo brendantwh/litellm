@@ -119,6 +119,7 @@ async def _enterprise_license_required(
     #             f"{CommonProxyErrors.not_premium_user.value}"
     #         },
     #     )
+    return None
 
 
 router: Final = APIRouter(dependencies=[Depends(_enterprise_license_required)])

@@ -101,7 +101,6 @@ from litellm.llms.anthropic.messages.utils import (
 )
 from litellm.proxy._types import (
     AddTeamCallback,
-    CommonProxyErrors,
     LitellmDataForBackendLLMCall,
     LiteLLMRoutes,
     LitellmUserRoles,

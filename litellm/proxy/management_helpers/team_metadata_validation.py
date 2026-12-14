@@ -19,7 +19,7 @@ from fastapi import HTTPException, status
 from pydantic import JsonValue, TypeAdapter
 
 from litellm.integrations.lens.policy import lens_logging_metadata_error, lens_switch_changed
-from litellm.proxy._types import CommonProxyErrors, LitellmUserRoles, UserAPIKeyAuth
+from litellm.proxy._types import LitellmUserRoles, UserAPIKeyAuth
 from litellm.types.llms.base import LiteLLMBaseModel
 from litellm.types.proxy.management_endpoints.team_endpoints import (
     TeamMetadataFieldSchema,
@@ -118,6 +118,9 @@ async def run_team_metadata_validation(
     #             "error": f"custom_team_metadata_validate is an Enterprise feature. {CommonProxyErrors.not_premium_user.value}"
     #         },
     #     )
+    from litellm.proxy.utils import premium_user_check  # noqa: PLC0415  # proxy import cycle
+
+    premium_user_check("custom_team_metadata_validate")
     if not inspect.iscoroutinefunction(validator):
         validator_call: Final = getattr(validator, "__call__", None)  # noqa: B004  # value unwrap for the functor check
         if not inspect.iscoroutinefunction(validator_call):

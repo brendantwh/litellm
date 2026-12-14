@@ -507,7 +507,7 @@ async def create_audit_log_for_update(request_data: LiteLLM_AuditLogs):
     if not is_audit_logging_enabled():
         return
 
-    from litellm.proxy.proxy_server import premium_user, prisma_client
+    from litellm.proxy.proxy_server import prisma_client
 
     # OPEN SOURCE: License checks disabled
     # if premium_user is not True:
@@ -541,6 +541,9 @@ async def create_audit_logs_for_updates(rows: Sequence[LiteLLM_AuditLogs]) -> No
     # OPEN SOURCE: License checks disabled
     # if premium_user is not True:
     #     return
+    from litellm.proxy.utils import premium_user_check  # noqa: PLC0415  # proxy import cycle
+
+    premium_user_check("audit logs")
 
     encoded: Final = tuple(_json_encoded(row) for row in rows)
     for row in encoded:
