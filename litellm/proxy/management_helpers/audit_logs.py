@@ -25,7 +25,7 @@ from litellm.proxy._types import (
     UserAPIKeyAuth,
 )
 from litellm.repositories.table_repositories import AuditLogRepository, NewAuditLog
-from litellm.rust_bridge._native import NativeDatabaseFailure
+from litellm.rust_bridge._rust import RustDatabaseFailure
 from litellm.types.utils import StandardAuditLogPayload
 
 if TYPE_CHECKING:
@@ -198,7 +198,7 @@ class AuditTaskRegistry:
     def end_retry_attempt(self, attempt: asyncio.Task[Exception | None]) -> None:
         self.retry_lock().release()
         failure: Final = None if attempt.cancelled() else attempt.result()
-        if not (isinstance(failure, NativeDatabaseFailure) and failure.unavailable):
+        if not (isinstance(failure, RustDatabaseFailure) and failure.unavailable):
             return
         loop: Final = asyncio.get_running_loop()
         self._database_unavailable_at[loop] = loop.time()
@@ -362,12 +362,12 @@ async def _attempt_audit_write(write: _AuditWrite) -> Exception | None:
 
 
 def _is_retryable_audit_failure(failure: Exception) -> bool:
-    return isinstance(failure, NativeDatabaseFailure) and (failure.unavailable or failure.requeue_safe)
+    return isinstance(failure, RustDatabaseFailure) and (failure.unavailable or failure.requeue_safe)
 
 
 def _is_stored_by_an_earlier_attempt(failure: Exception) -> bool:
     return (
-        isinstance(failure, NativeDatabaseFailure)
+        isinstance(failure, RustDatabaseFailure)
         and failure.kind == "data_rejected"
         and _AUDIT_LOG_PRIMARY_KEY in str(failure)
     )
@@ -536,10 +536,11 @@ async def create_audit_logs_for_updates(rows: Sequence[LiteLLM_AuditLogs]) -> No
     if not rows or not is_audit_logging_enabled():
         return
 
-    from litellm.proxy.proxy_server import premium_user, prisma_client
+    from litellm.proxy.proxy_server import prisma_client
 
-    if premium_user is not True:
-        return
+    # OPEN SOURCE: License checks disabled
+    # if premium_user is not True:
+    #     return
 
     encoded: Final = tuple(_json_encoded(row) for row in rows)
     for row in encoded:

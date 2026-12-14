@@ -18,8 +18,8 @@ from typing import Final, Literal, Protocol
 from fastapi import HTTPException, status
 from pydantic import JsonValue, TypeAdapter
 
-from litellm.integrations.lens.policy import lens_logging_metadata_error
-from litellm.proxy._types import CommonProxyErrors, UserAPIKeyAuth
+from litellm.integrations.lens.policy import lens_logging_metadata_error, lens_switch_changed
+from litellm.proxy._types import CommonProxyErrors, LitellmUserRoles, UserAPIKeyAuth
 from litellm.types.llms.base import LiteLLMBaseModel
 from litellm.types.proxy.management_endpoints.team_endpoints import (
     TeamMetadataFieldSchema,
@@ -110,13 +110,14 @@ async def run_team_metadata_validation(
     timeout_seconds: float,
     unavailable_message: str,
 ) -> None:
-    if premium_user is not True:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "error": f"custom_team_metadata_validate is an Enterprise feature. {CommonProxyErrors.not_premium_user.value}"
-            },
-        )
+    # OPEN SOURCE: License checks disabled
+    # if premium_user is not True:
+    #     raise HTTPException(
+    #         status_code=status.HTTP_400_BAD_REQUEST,
+    #         detail={
+    #             "error": f"custom_team_metadata_validate is an Enterprise feature. {CommonProxyErrors.not_premium_user.value}"
+    #         },
+    #     )
     if not inspect.iscoroutinefunction(validator):
         validator_call: Final = getattr(validator, "__call__", None)  # noqa: B004  # value unwrap for the functor check
         if not inspect.iscoroutinefunction(validator_call):
@@ -169,6 +170,11 @@ async def validate_team_metadata_if_configured(
     error: Final = lens_logging_metadata_error(metadata)
     if error is not None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"error": error})
+    if user_api_key_dict.user_role != LitellmUserRoles.PROXY_ADMIN and lens_switch_changed(metadata, existing_metadata):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"error": "Only a gateway administrator can change Lens collection for a team."},
+        )
 
     validator: Final = registry.get()
     if validator is None:

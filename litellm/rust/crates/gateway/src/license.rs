@@ -28,7 +28,7 @@ pub(crate) async fn build_license(
 /// replaces the process environment's.
 #[cfg(test)]
 async fn verify(verifier: &Verifier, config: &Config, resources: &Resources) -> Entitlements {
-    entitlements(
+    verify_entitlements(
         verifier,
         resources.environment.get(LICENSE).as_deref(),
         config
@@ -49,20 +49,20 @@ async fn verify(verifier: &Verifier, config: &Config, resources: &Resources) -> 
 /// `general_settings.litellm_license` wins unless only the environment's license is enterprise, as in
 /// `proxy_server.py::_use_config_license`
 #[cfg(test)]
-async fn entitlements(
+async fn verify_entitlements(
     verifier: &Verifier,
     env_license: Option<&str>,
     config_license: Option<&str>,
     client: impl Fn() -> Result<Client, litellm_http::Error>,
 ) -> Entitlements {
     let from_env = match env_license {
-        Some(license) => verifier.entitlements(license, &client).await,
+        Some(license) => verifier.verify(license, &client).await,
         None => Entitlements::Community,
     };
     let Some(config_license) = config_license else {
         return from_env;
     };
-    let from_config = verifier.entitlements(config_license, &client).await;
+    let from_config = verifier.verify(config_license, &client).await;
     if from_env.is_enterprise() && !from_config.is_enterprise() {
         from_env
     } else {
@@ -124,7 +124,7 @@ mod tests {
         let server = license_server().await;
         let verifier = Verifier::new(PublicKey::litellm(), server.uri(), Duration::from_secs(5));
 
-        let entitlements = entitlements(&verifier, env_license, config_license, || {
+        let entitlements = verify_entitlements(&verifier, env_license, config_license, || {
             Ok(Client::for_test())
         })
         .await;
@@ -142,7 +142,7 @@ mod tests {
     #[tokio::test]
     async fn the_environment_license_is_read_through_the_shared_resources(
         #[case] config: &str,
-        #[case] asked: &str,
+        #[case] license_key: &str,
         #[case] expected: Entitlements,
     ) {
         crate::install_crypto_provider();
@@ -156,13 +156,13 @@ mod tests {
         .unwrap();
 
         assert_eq!(verify(&verifier, &config, &resources).await, expected);
-        let asked_paths: Vec<String> = server
+        let requested_paths: Vec<String> = server
             .received_requests()
             .await
             .unwrap()
             .iter()
             .map(|request| request.url.path().to_owned())
             .collect();
-        assert_eq!(asked_paths, [format!("/verify_license/{asked}")]);
+        assert_eq!(requested_paths, [format!("/verify_license/{license_key}")]);
     }
 }
